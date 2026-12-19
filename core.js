@@ -482,8 +482,19 @@ export function nextSetDraft(input) {
   return normalizeSet({ ...input, side, id: "", completedAt: "" });
 }
 
+// Which side(s) a new set records. History wins over the catalog default: a unilateral
+// exercise last logged with both sides in one set (side_count 2) opens as "alternating".
+export function sideFromHistory(source = {}, exercise = {}) {
+  const loadMode = source.loadMode || exercise.loadMode;
+  if (loadMode !== "per_limb") return "both";
+  if (source.executionMode) {
+    if (source.executionMode === "bilateral_simultaneous") return "both";
+    if (source.executionMode === "unilateral") return Number(source.sideCount) >= 2 ? "alternating" : "right";
+  }
+  return exercise.executionMode === "unilateral" ? "right" : "both";
+}
+
 export function draftFromExerciseDefault(exercise, cached = null) {
-  const unilateral = exercise.loadMode === "per_limb" && exercise.executionMode === "unilateral";
   const source = cached && typeof cached === "object" ? cached : {};
   return normalizeSet({
     exerciseId: exercise.id,
@@ -500,7 +511,7 @@ export function draftFromExerciseDefault(exercise, cached = null) {
     rir: source.rir ?? null,
     rpe: source.rpe ?? null,
     restSeconds: source.restSeconds ?? 120,
-    side: unilateral ? "right" : "both",
+    side: sideFromHistory(source, exercise),
     gripWidth: source.gripWidth || "",
     gripOrientation: source.gripOrientation || "",
     notes: "",

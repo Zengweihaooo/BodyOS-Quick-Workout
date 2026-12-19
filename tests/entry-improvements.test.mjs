@@ -107,3 +107,15 @@ test("explicit set ratio wins and volume uses the final weight", async () => {
   assert.equal(s.finalWeightValue, 20);
   assert.match(s.notes, /配重 40lb · 1:2 动滑轮 · 最终 20lb/);
 });
+
+test("new set side follows last logged mode, not the catalog's unilateral default", async () => {
+  const { draftFromExerciseDefault, sideFromHistory, nextSetDraft } = await import("../core.js");
+  const cable = { id: "single_arm_cable_lateral_raise", name: "绳索侧平举", loadMode: "per_limb", executionMode: "unilateral", sideCount: 1 };
+  assert.equal(draftFromExerciseDefault(cable).side, "right");
+  const both = draftFromExerciseDefault(cable, { loadMode: "per_limb", executionMode: "unilateral", sideCount: 2, weightValue: 10, weightUnit: "lb" });
+  assert.equal(both.side, "alternating");
+  assert.equal(nextSetDraft(both).side, "alternating");
+  assert.equal(sideFromHistory({ loadMode: "per_limb", executionMode: "unilateral", sideCount: 1 }), "right");
+  assert.equal(sideFromHistory({ loadMode: "per_limb", executionMode: "bilateral_simultaneous", sideCount: 2 }), "both");
+  assert.equal(sideFromHistory({ loadMode: "total" }, cable), "both");
+});
